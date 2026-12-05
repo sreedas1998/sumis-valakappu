@@ -1,0 +1,1482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Sumi's Valakappu 3D • സുമിയുടെ വളകാപ്പ്</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Noto+Sans+Malayalam:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <!-- Firebase Compat SDKs for live GitHub Pages multiplayer -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <style>
+    :root {
+      --ivory: #FAF6EE;
+      --cream: #FFFDF9;
+      --teak: #1F1A16;
+      --teak-soft: #4A3F35;
+      --gold: #C59638;
+      --gold-light: #E8C97A;
+      --emerald: #1F4D36;
+      --kumkum: #9E2A2B;
+      --border: rgba(197, 150, 56, 0.28);
+      --glass: rgba(255, 253, 249, 0.88);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #1C1510;
+      font-family: 'Plus Jakarta Sans', 'Noto Sans Malayalam', sans-serif;
+      color: var(--teak);
+      user-select: none;
+    }
+
+    #canvas-container {
+      position: fixed; inset: 0; z-index: 1;
+    }
+
+    /* Join Modal */
+    #join-overlay {
+      position: fixed; inset: 0; z-index: 50;
+      background: radial-gradient(circle at center, rgba(31, 26, 22, 0.72), rgba(20, 15, 11, 0.92));
+      backdrop-filter: blur(10px);
+      display: flex; align-items: center; justify-content: center;
+      padding: 16px;
+    }
+    .join-card {
+      width: 100%; max-width: 460px; max-height: 92dvh; overflow-y: auto;
+      background: var(--ivory);
+      border: 1.5px solid var(--gold);
+      border-radius: 24px;
+      padding: 28px 26px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      position: relative;
+    }
+    .join-card::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0; height: 6px;
+      background: linear-gradient(90deg, var(--emerald), var(--gold), var(--kumkum), var(--gold), var(--emerald));
+    }
+    .badge-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(197, 150, 56, 0.14);
+      border: 1px solid var(--border);
+      color: var(--emerald);
+      font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+      padding: 5px 12px; border-radius: 999px; margin-bottom: 12px;
+    }
+    .join-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 36px; line-height: 1.05; font-weight: 700; color: var(--teak);
+    }
+    .join-ml {
+      font-family: 'Noto Sans Malayalam', sans-serif;
+      font-size: 16px; color: var(--kumkum); font-weight: 700; margin: 4px 0 12px;
+    }
+    .join-sub {
+      font-size: 13.5px; color: var(--teak-soft); line-height: 1.5; margin-bottom: 18px;
+    }
+    .field-label {
+      display: block; font-size: 12px; font-weight: 700; color: var(--teak-soft);
+      text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px;
+    }
+    .text-input {
+      width: 100%; padding: 12px 14px; border-radius: 12px;
+      border: 1.5px solid rgba(31, 26, 22, 0.16);
+      background: var(--cream); font-size: 15px; font-family: inherit; color: var(--teak);
+      outline: none; transition: border-color 0.2s;
+      margin-bottom: 16px;
+    }
+    .text-input:focus { border-color: var(--gold); }
+
+    .outfit-grid {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 16px;
+    }
+    .outfit-btn {
+      padding: 10px 12px; border-radius: 12px; border: 1.5px solid rgba(31, 26, 22, 0.14);
+      background: var(--cream); cursor: pointer; text-align: left;
+      transition: all 0.2s; font-family: inherit;
+    }
+    .outfit-btn.active {
+      border-color: var(--emerald); background: rgba(31, 77, 54, 0.08);
+      box-shadow: 0 0 0 2px rgba(31, 77, 54, 0.14);
+    }
+    .outfit-btn strong { display: block; font-size: 13px; color: var(--teak); }
+    .outfit-btn span { font-size: 11px; color: var(--teak-soft); }
+
+    .color-row {
+      display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap;
+    }
+    .color-dot {
+      width: 30px; height: 30px; border-radius: 50%; cursor: pointer;
+      border: 2.5px solid transparent; transition: transform 0.18s;
+    }
+    .color-dot.active { border-color: var(--teak); transform: scale(1.15); }
+
+    .primary-btn {
+      width: 100%; padding: 14px 18px; border-radius: 14px; border: none;
+      background: linear-gradient(135deg, var(--emerald), #153827);
+      color: var(--ivory); font-size: 15px; font-weight: 700; cursor: pointer;
+      box-shadow: 0 10px 24px rgba(31, 77, 54, 0.32);
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+    .primary-btn:hover { transform: translateY(-1px); box-shadow: 0 14px 28px rgba(31, 77, 54, 0.4); }
+
+    /* Top HUD */
+    #hud-top {
+      position: fixed; top: 14px; left: 14px; right: 14px; z-index: 20;
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;
+      pointer-events: none;
+    }
+    .hud-pill {
+      pointer-events: auto;
+      background: var(--glass); backdrop-filter: blur(12px);
+      border: 1px solid var(--border); border-radius: 16px;
+      padding: 10px 14px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+    }
+    .brand-title {
+      font-family: 'Cormorant Garamond', serif; font-size: 21px; font-weight: 700; line-height: 1.1;
+    }
+    .brand-sub {
+      font-size: 11px; color: var(--teak-soft); display: flex; align-items: center; gap: 6px; margin-top: 2px;
+    }
+    .live-dot {
+      width: 8px; height: 8px; border-radius: 50%; background: #22C55E;
+      box-shadow: 0 0 8px #22C55E; display: inline-block;
+    }
+    .stats-row {
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    }
+    .stat-chip {
+      font-size: 12px; font-weight: 700; color: var(--teak);
+      background: rgba(197, 150, 56, 0.15); padding: 5px 10px; border-radius: 999px;
+      display: inline-flex; align-items: center; gap: 5px;
+    }
+    .icon-btn {
+      border: 1px solid var(--border); background: var(--cream); color: var(--teak);
+      border-radius: 10px; padding: 6px 10px; font-size: 12px; font-weight: 600;
+      cursor: pointer; transition: background 0.15s;
+    }
+    .icon-btn:hover { background: #F3EAD8; }
+
+    /* Live Feed / Activity Toast */
+    #activity-feed {
+      position: fixed; top: 82px; left: 14px; z-index: 18;
+      width: min(310px, calc(100vw - 28px));
+      display: flex; flex-direction: column; gap: 6px;
+      pointer-events: none;
+    }
+    .feed-item {
+      background: rgba(31, 26, 22, 0.78); backdrop-filter: blur(8px);
+      color: var(--ivory); font-size: 12.5px; line-height: 1.35;
+      padding: 8px 12px; border-radius: 12px;
+      border-left: 3px solid var(--gold);
+      animation: slideIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateX(-14px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    /* Bottom Action Dock */
+    #action-dock {
+      position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
+      z-index: 22; width: min(760px, calc(100vw - 20px));
+      background: var(--glass); backdrop-filter: blur(14px);
+      border: 1px solid var(--border); border-radius: 20px;
+      padding: 10px; box-shadow: 0 14px 36px rgba(0, 0, 0, 0.28);
+    }
+    .dock-tabs {
+      display: flex; gap: 6px; margin-bottom: 8px; overflow-x: auto; padding-bottom: 2px;
+    }
+    .dock-tab {
+      border: none; background: transparent; color: var(--teak-soft);
+      font-size: 12px; font-weight: 700; padding: 6px 12px; border-radius: 999px;
+      cursor: pointer; white-space: nowrap; transition: all 0.15s;
+    }
+    .dock-tab.active {
+      background: var(--emerald); color: var(--ivory);
+    }
+    .dock-items {
+      display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px;
+    }
+    .action-btn {
+      flex: 0 0 auto;
+      display: inline-flex; align-items: center; gap: 6px;
+      background: var(--cream); border: 1px solid rgba(31, 26, 22, 0.14);
+      border-radius: 12px; padding: 8px 12px; font-size: 12.5px; font-weight: 600;
+      color: var(--teak); cursor: pointer; transition: transform 0.12s, border-color 0.15s;
+      white-space: nowrap;
+    }
+    .action-btn:hover { border-color: var(--gold); transform: translateY(-1px); }
+    .action-btn:active { transform: scale(0.96); }
+
+    /* Blessing Input Row */
+    .blessing-row {
+      display: flex; gap: 8px; width: 100%;
+    }
+    .blessing-input {
+      flex: 1; padding: 8px 12px; border-radius: 10px;
+      border: 1px solid rgba(31, 26, 22, 0.18); background: var(--cream);
+      font-size: 13px; font-family: inherit; outline: none;
+    }
+    .send-btn {
+      padding: 8px 14px; border-radius: 10px; border: none;
+      background: var(--kumkum); color: #fff; font-size: 12.5px; font-weight: 700; cursor: pointer;
+    }
+
+    /* Side Drawer (Blessings Wall) */
+    #drawer {
+      position: fixed; top: 14px; right: 14px; bottom: 126px; width: min(320px, calc(100vw - 28px));
+      z-index: 25; background: var(--glass); backdrop-filter: blur(14px);
+      border: 1px solid var(--border); border-radius: 20px;
+      display: none; flex-direction: column; overflow: hidden;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.25);
+    }
+    #drawer.open { display: flex; }
+    .drawer-header {
+      padding: 14px 16px; border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center;
+      font-weight: 700; font-size: 14px;
+    }
+    .drawer-body {
+      flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .blessing-card {
+      background: var(--cream); border: 1px solid var(--border);
+      border-radius: 12px; padding: 10px 12px; font-size: 12.5px;
+    }
+    .blessing-card strong { color: var(--emerald); display: block; margin-bottom: 2px; }
+
+    /* Mobile Joystick */
+    #joystick-zone {
+      position: fixed; bottom: 136px; left: 18px; z-index: 21;
+      width: 104px; height: 104px; border-radius: 50%;
+      background: rgba(255, 253, 249, 0.24); border: 2px solid rgba(255, 253, 249, 0.45);
+      backdrop-filter: blur(4px); display: none; touch-action: none;
+    }
+    #joystick-knob {
+      position: absolute; top: 50%; left: 50%; width: 44px; height: 44px;
+      margin: -22px 0 0 -22px; border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, var(--gold-light), var(--gold));
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    }
+    @media (max-width: 820px), (pointer: coarse) {
+      #joystick-zone { display: block; }
+    }
+
+    /* Controls hint */
+    #controls-hint {
+      position: fixed; bottom: 126px; right: 16px; z-index: 18;
+      background: rgba(31, 26, 22, 0.68); color: var(--ivory);
+      font-size: 11px; padding: 6px 10px; border-radius: 10px;
+      pointer-events: none;
+    }
+    @media (max-width: 640px) {
+      #controls-hint { display: none; }
+      .brand-title { font-size: 17px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-container"></div>
+
+  <!-- Join Overlay -->
+  <div id="join-overlay">
+    <div class="join-card">
+      <div class="badge-pill">🪔 Kerala Hindu Valakappu • 3D Live Room</div>
+      <h1 class="join-title">Sumi's Valakappu</h1>
+      <div class="join-ml">സുമിയുടെ വളകാപ്പ് ആഘോഷം</div>
+      <p class="join-sub">
+        Step into the traditional Kerala mandapam as a 3D guest. Walk up to Sumi, place glass bangles on her wrists, offer Kerala sweets &amp; fruits, and shower jasmine blessings!
+      </p>
+
+      <label class="field-label" for="guest-name">Your Name</label>
+      <input id="guest-name" class="text-input" type="text" placeholder="e.g. Anjali, Rahul, Amma..." maxlength="20" />
+
+      <label class="field-label">Choose Traditional Attire</label>
+      <div class="outfit-grid" id="outfit-grid">
+        <button type="button" class="outfit-btn active" data-outfit="saree">
+          <strong>Kasavu Saree</strong>
+          <span>Traditional gold-bordered drape</span>
+        </button>
+        <button type="button" class="outfit-btn" data-outfit="mundu">
+          <strong>Mundu &amp; Shirt</strong>
+          <span>Classic Kerala festive wear</span>
+        </button>
+        <button type="button" class="outfit-btn" data-outfit="pavada">
+          <strong>Pattu Pavada</strong>
+          <span>Festive silk skirt &amp; blouse</span>
+        </button>
+        <button type="button" class="outfit-btn" data-outfit="kurta">
+          <strong>Festive Kurta</strong>
+          <span>Traditional silk kurta</span>
+        </button>
+      </div>
+
+      <label class="field-label">Accent Color</label>
+      <div class="color-row" id="color-row">
+        <div class="color-dot active" data-color="#1F4D36" style="background:#1F4D36" title="Emerald"></div>
+        <div class="color-dot" data-color="#9E2A2B" style="background:#9E2A2B" title="Kumkum Red"></div>
+        <div class="color-dot" data-color="#D97706" style="background:#D97706" title="Marigold"></div>
+        <div class="color-dot" data-color="#7C3AED" style="background:#7C3AED" title="Royal Plum"></div>
+        <div class="color-dot" data-color="#0F766E" style="background:#0F766E" title="Peacock Teal"></div>
+        <div class="color-dot" data-color="#BE185D" style="background:#BE185D" title="Lotus Pink"></div>
+      </div>
+
+      <button id="join-btn" class="primary-btn">Enter Celebration Hall ✨</button>
+    </div>
+  </div>
+
+  <!-- Top HUD -->
+  <div id="hud-top" style="display:none;">
+    <div class="hud-pill">
+      <div class="brand-title">Sumi's Valakappu 3D</div>
+      <div class="brand-sub">
+        <span class="live-dot"></span>
+        <span id="mode-label">Connecting...</span> • <span id="guest-count">1</span> in hall
+      </div>
+    </div>
+    <div class="hud-pill stats-row">
+      <span class="stat-chip">💫 Bangles: <strong id="bangle-count">0</strong></span>
+      <span class="stat-chip">🍯 Offerings: <strong id="offering-count">0</strong></span>
+      <button class="icon-btn" id="toggle-drawer-btn">💌 Blessings</button>
+      <button class="icon-btn" id="sound-btn">🔊 Sound</button>
+    </div>
+  </div>
+
+  <!-- Live Activity Feed -->
+  <div id="activity-feed"></div>
+
+  <!-- Blessings Drawer -->
+  <div id="drawer">
+    <div class="drawer-header">
+      <span>💌 Blessings Wall for Sumi</span>
+      <button class="icon-btn" id="close-drawer-btn">✕</button>
+    </div>
+    <div class="drawer-body" id="blessings-list"></div>
+  </div>
+
+  <!-- Mobile Joystick -->
+  <div id="joystick-zone"><div id="joystick-knob"></div></div>
+
+  <!-- Controls Hint -->
+  <div id="controls-hint">WASD / Arrows or Click Floor to Walk • Drag to Orbit Camera</div>
+
+  <!-- Bottom Action Dock -->
+  <div id="action-dock" style="display:none;">
+    <div class="dock-tabs">
+      <button class="dock-tab active" data-tab="bangles">💫 Place Bangles</button>
+      <button class="dock-tab" data-tab="snacks">🍯 Kerala Sweets &amp; Snacks</button>
+      <button class="dock-tab" data-tab="fruits">🍌 Fruits &amp; Seer</button>
+      <button class="dock-tab" data-tab="rituals">🌸 Rituals</button>
+      <button class="dock-tab" data-tab="bless">💌 Bless Sumi</button>
+    </div>
+    <div class="dock-items" id="dock-content"></div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. LIVE FIREBASE CONFIGURATION (sumis-valakappu)
+    // =========================================================================
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyAXggFq-_MzW6qArgObPz1ehvblJqFYmqU",
+      authDomain: "sumis-valakappu.firebaseapp.com",
+      projectId: "sumis-valakappu",
+      storageBucket: "sumis-valakappu.firebasestorage.app",
+      messagingSenderId: "175168696429",
+      appId: "1:175168696429:web:d957edb2f1e7583b558f64",
+      measurementId: "G-N7MT9PS9MT"
+    };
+
+    const ROOM_ID = "sumis-valakappu-main";
+
+    // =========================================================================
+    // 2. SOUND SYNTHESIZER (Web Audio API - Zero external audio files needed)
+    // =========================================================================
+    let soundEnabled = true;
+    let audioCtx = null;
+    function getAudioCtx() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+    function playChime(type = 'bangle') {
+      if (!soundEnabled) return;
+      try {
+        const ctx = getAudioCtx();
+        const now = ctx.currentTime;
+        const freqs = type === 'bangle' ? [1318, 1760, 2349]
+                    : type === 'offering' ? [523, 659, 784]
+                    : [440, 554, 659, 880];
+        freqs.forEach((f, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = type === 'bangle' ? 'sine' : 'triangle';
+          osc.frequency.setValueAtTime(f, now + i * 0.06);
+          gain.gain.setValueAtTime(0.001, now + i * 0.06);
+          gain.gain.exponentialRampToValueAtTime(0.08, now + i * 0.06 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.06 + 0.45);
+          osc.connect(gain); gain.connect(ctx.destination);
+          osc.start(now + i * 0.06);
+          osc.stop(now + i * 0.06 + 0.48);
+        });
+      } catch (e) {}
+    }
+
+    // =========================================================================
+    // 3. STATE & MULTIPLAYER ABSTRACTION (Firebase Live + Fallback)
+    // =========================================================================
+    let db = null;
+    let isOnlineFirebase = false;
+    const localPlayerId = 'guest_' + Math.random().toString(36).slice(2, 9);
+    const bc = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('sumis_valakappu_3d') : null;
+
+    const state = {
+      joined: false,
+      myProfile: {
+        id: localPlayerId,
+        name: 'Guest',
+        outfit: 'saree',
+        color: '#1F4D36',
+        x: (Math.random() - 0.5) * 4,
+        z: 6.2 + Math.random() * 1.5,
+        rotY: Math.PI
+      },
+      players: {},
+      bangles: 0,
+      offerings: 0,
+      blessings: [
+        { name: 'Amma & Achan', text: 'May God bless Sumi and the little one with health, joy, and peace! 🪔' },
+        { name: 'Family', text: 'സുമിക്കും കുഞ്ഞിനും എല്ലാ അനുഗ്രഹങ്ങളും നേരുന്നു! 🌸' }
+      ]
+    };
+
+    async function initMultiplayer() {
+      if (FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId) {
+        try {
+          firebase.initializeApp(FIREBASE_CONFIG);
+          // Anonymous auth is optional since Firestore rules are public
+          try {
+            await firebase.auth().signInAnonymously();
+          } catch (authErr) {
+            console.info('Proceeding with direct Firestore connection:', authErr.code || authErr.message);
+          }
+          db = firebase.firestore();
+          isOnlineFirebase = true;
+          document.getElementById('mode-label').textContent = 'Live Online Room';
+          subscribeFirebase();
+          return;
+        } catch (err) {
+          console.warn('Firebase init failed, falling back to local mode:', err);
+        }
+      }
+      document.getElementById('mode-label').textContent = 'Local Celebration Mode';
+      spawnFriendlyFamilyNPCs();
+      if (bc) {
+        bc.onmessage = (ev) => handleNetworkMessage(ev.data);
+      }
+    }
+
+    const STALE_PLAYER_MS = 5 * 60 * 1000;
+    const seenEventIds = new Set();
+
+    function subscribeFirebase() {
+      const roomRef = db.collection('valakappu_rooms').doc(ROOM_ID);
+
+      // Sync active players in the hall
+      roomRef.collection('players').onSnapshot((snap) => {
+        const now = Date.now();
+        snap.docChanges().forEach((change) => {
+          const data = change.doc.data();
+          if (change.type === 'removed') {
+            removeRemoteAvatar(change.doc.id);
+          } else if (change.doc.id !== localPlayerId) {
+            if (data.updatedAt && now - data.updatedAt > STALE_PLAYER_MS) {
+              removeRemoteAvatar(change.doc.id);
+            } else {
+              upsertRemoteAvatar(change.doc.id, data);
+            }
+          }
+        });
+        updateGuestCount();
+      });
+
+      // Sync live actions (bangles, snacks, fruits, petals, lamps, blessings)
+      roomRef.collection('events').orderBy('clientTs', 'desc').limit(20).onSnapshot((snap) => {
+        snap.docChanges().forEach((change) => {
+          if (change.type === 'added' && !seenEventIds.has(change.doc.id)) {
+            seenEventIds.add(change.doc.id);
+            const ev = change.doc.data();
+            if (ev.senderId !== localPlayerId && Date.now() - (ev.clientTs || 0) < 18000) {
+              triggerVisualEvent(ev);
+            }
+          }
+        });
+      });
+
+      // Sync persistent Blessings Wall
+      roomRef.collection('blessings').orderBy('clientTs', 'desc').limit(50).onSnapshot((snap) => {
+        if (!snap.empty) {
+          const loaded = [];
+          snap.forEach(doc => loaded.push(doc.data()));
+          state.blessings = loaded;
+          renderBlessings();
+        }
+      });
+
+      // Sync room counters (bangles & offerings)
+      roomRef.onSnapshot((doc) => {
+        if (doc.exists) {
+          const d = doc.data();
+          if (typeof d.bangles === 'number') {
+            state.bangles = d.bangles;
+            document.getElementById('bangle-count').textContent = state.bangles;
+            // Populate initial 3D bangles on Sumi's wrists to match live count
+            const palette = ['#1F4D36', '#9E2A2B', '#EAB308', '#D4AF37'];
+            while (sumiBanglesGroup.children.length < Math.min(state.bangles, 28)) {
+              add3DBangleToSumi(palette[sumiBanglesGroup.children.length % palette.length]);
+            }
+          }
+          if (typeof d.offerings === 'number') {
+            state.offerings = d.offerings;
+            document.getElementById('offering-count').textContent = state.offerings;
+          }
+        }
+      });
+
+      // Clean up player avatar when leaving tab
+      window.addEventListener('beforeunload', () => {
+        if (state.joined && db) {
+          db.collection('valakappu_rooms').doc(ROOM_ID).collection('players').doc(localPlayerId).delete();
+        }
+      });
+
+      // Heartbeat every 30s so active guests stay online
+      setInterval(() => {
+        if (state.joined) syncMyPosition(true);
+      }, 30000);
+    }
+
+    let lastSyncTs = 0;
+    function syncMyPosition(force = false) {
+      const now = Date.now();
+      if (!force && now - lastSyncTs < 120) return;
+      lastSyncTs = now;
+      const payload = {
+        id: localPlayerId,
+        name: state.myProfile.name,
+        outfit: state.myProfile.outfit,
+        color: state.myProfile.color,
+        x: Number(state.myProfile.x.toFixed(2)),
+        z: Number(state.myProfile.z.toFixed(2)),
+        rotY: Number(state.myProfile.rotY.toFixed(2)),
+        updatedAt: now
+      };
+      if (isOnlineFirebase && db) {
+        db.collection('valakappu_rooms').doc(ROOM_ID).collection('players').doc(localPlayerId).set(payload, { merge: true });
+      } else if (bc) {
+        bc.postMessage({ type: 'player_pos', payload });
+      }
+    }
+
+    function broadcastEvent(ev) {
+      ev.senderId = localPlayerId;
+      ev.senderName = state.myProfile.name;
+      ev.clientTs = Date.now();
+      triggerVisualEvent(ev);
+
+      if (isOnlineFirebase && db) {
+        const roomRef = db.collection('valakappu_rooms').doc(ROOM_ID);
+        roomRef.collection('events').add(ev);
+        if (ev.kind === 'blessing') {
+          roomRef.collection('blessings').add({ name: ev.senderName, text: ev.text, clientTs: ev.clientTs });
+        }
+        const inc = {};
+        if (ev.kind === 'bangle') inc.bangles = firebase.firestore.FieldValue.increment(1);
+        if (ev.kind === 'offering') inc.offerings = firebase.firestore.FieldValue.increment(1);
+        if (Object.keys(inc).length) roomRef.set(inc, { merge: true });
+      } else if (bc) {
+        bc.postMessage({ type: 'event', payload: ev });
+      }
+    }
+
+    function handleNetworkMessage(msg) {
+      if (!msg) return;
+      if (msg.type === 'player_pos' && msg.payload.id !== localPlayerId) {
+        upsertRemoteAvatar(msg.payload.id, msg.payload);
+        updateGuestCount();
+      } else if (msg.type === 'event' && msg.payload.senderId !== localPlayerId) {
+        triggerVisualEvent(msg.payload);
+      }
+    }
+
+    // =========================================================================
+    // 4. THREE.JS 3D KERALA MANDAPAM SCENE
+    // =========================================================================
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x221912);
+    scene.fog = new THREE.FogExp2(0x221912, 0.022);
+
+    const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.set(0, 7.5, 13.5);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    container.appendChild(renderer.domElement);
+
+    // Lights
+    const hemiLight = new THREE.HemisphereLight(0xFFF6E5, 0x3A281A, 0.85);
+    scene.add(hemiLight);
+
+    const dirLight = new THREE.DirectionalLight(0xFFE6B8, 0.95);
+    dirLight.position.set(8, 16, 10);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.width = 1024;
+    dirLight.shadow.mapSize.height = 1024;
+    dirLight.shadow.camera.near = 1;
+    dirLight.shadow.camera.far = 40;
+    dirLight.shadow.camera.left = -14;
+    dirLight.shadow.camera.right = 14;
+    dirLight.shadow.camera.top = 14;
+    dirLight.shadow.camera.bottom = -14;
+    scene.add(dirLight);
+
+    // Warm stage spotlight on Sumi
+    const stageSpot = new THREE.PointLight(0xFFD27D, 1.3, 14);
+    stageSpot.position.set(0, 5.5, 1.5);
+    scene.add(stageSpot);
+
+    // Floor (Warm Kerala Terracotta / Sandstone Hall)
+    const floorGeo = new THREE.CircleGeometry(18, 48);
+    const floorMat = new THREE.MeshStandardMaterial({ color: 0xEADBC4, roughness: 0.78, metalness: 0.05 });
+    const floor = new THREE.Mesh(floorGeo, floorMat);
+    floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
+    floor.name = 'walkable_floor';
+    scene.add(floor);
+
+    // Decorative outer border ring
+    const borderRing = new THREE.Mesh(
+      new THREE.RingGeometry(16.8, 17.6, 48),
+      new THREE.MeshStandardMaterial({ color: 0xC59638, roughness: 0.5 })
+    );
+    borderRing.rotation.x = -Math.PI / 2;
+    borderRing.position.y = 0.01;
+    scene.add(borderRing);
+
+    // Pookkalam (Floral Rangoli in front of Sumi)
+    const pookkalamGroup = new THREE.Group();
+    const pookkalamRings = [
+      { r1: 0, r2: 0.45, col: 0x9E2A2B },
+      { r1: 0.45, r2: 0.95, col: 0xF59E0B },
+      { r1: 0.95, r2: 1.45, col: 0xFFFDF5 },
+      { r1: 1.45, r2: 1.95, col: 0x1F4D36 },
+      { r1: 1.95, r2: 2.35, col: 0xEA580C }
+    ];
+    pookkalamRings.forEach((r, idx) => {
+      const m = new THREE.Mesh(
+        new THREE.RingGeometry(r.r1, r.r2, 32),
+        new THREE.MeshStandardMaterial({ color: r.col, roughness: 0.9 })
+      );
+      m.rotation.x = -Math.PI / 2;
+      m.position.y = 0.015 + idx * 0.002;
+      pookkalamGroup.add(m);
+    });
+    pookkalamGroup.position.set(0, 0, 2.8);
+    scene.add(pookkalamGroup);
+
+    // Raised Ceremonial Dais (Mandapam Platform)
+    const dais = new THREE.Mesh(
+      new THREE.CylinderGeometry(3.3, 3.6, 0.36, 32),
+      new THREE.MeshStandardMaterial({ color: 0x6B3E26, roughness: 0.65 })
+    );
+    dais.position.set(0, 0.18, -1.2);
+    dais.receiveShadow = true;
+    dais.castShadow = true;
+    scene.add(dais);
+
+    const daisCarpet = new THREE.Mesh(
+      new THREE.CylinderGeometry(3.05, 3.05, 0.04, 32),
+      new THREE.MeshStandardMaterial({ color: 0x8F1D21, roughness: 0.85 })
+    );
+    daisCarpet.position.set(0, 0.37, -1.2);
+    daisCarpet.receiveShadow = true;
+    scene.add(daisCarpet);
+
+    // Mandapam Pillars & Floral Arch
+    const pillarPositions = [[-3.1, -3.1], [3.1, -3.1], [-3.1, 0.8], [3.1, 0.8]];
+    const woodMat = new THREE.MeshStandardMaterial({ color: 0x4E2A18, roughness: 0.6 });
+    const goldMat = new THREE.MeshStandardMaterial({ color: 0xD4AF37, roughness: 0.3, metalness: 0.7 });
+    const marigoldMat = new THREE.MeshStandardMaterial({ color: 0xF59E0B, roughness: 0.75 });
+    const jasmineMat = new THREE.MeshStandardMaterial({ color: 0xFFFDF5, roughness: 0.6 });
+
+    pillarPositions.forEach(([px, pz]) => {
+      const p = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 5.2, 16), woodMat);
+      p.position.set(px, 2.6, pz);
+      p.castShadow = true;
+      scene.add(p);
+
+      [0.6, 2.6, 4.6].forEach(ry => {
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.21, 0.04, 8, 20), goldMat);
+        ring.rotation.x = Math.PI / 2;
+        ring.position.set(px, ry, pz);
+        scene.add(ring);
+      });
+    });
+
+    // Top Canopy Beams
+    const beam1 = new THREE.Mesh(new THREE.BoxGeometry(6.6, 0.25, 0.25), woodMat);
+    beam1.position.set(0, 5.1, -3.1); scene.add(beam1);
+    const beam2 = new THREE.Mesh(new THREE.BoxGeometry(6.6, 0.25, 0.25), woodMat);
+    beam2.position.set(0, 5.1, 0.8); scene.add(beam2);
+
+    // Hanging Marigold Garlands along front arch
+    for (let i = -2.6; i <= 2.6; i += 0.45) {
+      const sag = Math.cos((i / 2.6) * Math.PI * 0.5) * 0.45;
+      const bead = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 10), Math.round(i * 10) % 2 === 0 ? jasmineMat : marigoldMat);
+      bead.position.set(i, 4.95 - sag, 0.8);
+      scene.add(bead);
+    }
+
+    // Two Nilavilakku (Traditional Kerala Brass Lamps)
+    const lampFlames = [];
+    const lampLights = [];
+    function createNilavilakku(x, z) {
+      const g = new THREE.Group();
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.36, 0.2, 16), goldMat);
+      base.position.y = 0.1; g.add(base);
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.08, 1.35, 12), goldMat);
+      stem.position.y = 0.82; g.add(stem);
+      const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.1, 0.18, 16), goldMat);
+      bowl.position.y = 1.5; g.add(bowl);
+      const finial = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.32, 12), goldMat);
+      finial.position.y = 1.75; g.add(finial);
+
+      const flame = new THREE.Mesh(
+        new THREE.ConeGeometry(0.06, 0.22, 10),
+        new THREE.MeshBasicMaterial({ color: 0xFFAA22 })
+      );
+      flame.position.set(0.18, 1.68, 0.12);
+      g.add(flame);
+      lampFlames.push(flame);
+
+      const light = new THREE.PointLight(0xFF9F2E, 1.1, 7);
+      light.position.set(0.18, 1.8, 0.12);
+      g.add(light);
+      lampLights.push(light);
+
+      g.position.set(x, 0.38, z);
+      scene.add(g);
+    }
+    createNilavilakku(-1.95, 0.15);
+    createNilavilakku(1.95, 0.15);
+
+    // Ceremonial Chair at Center for Sumi
+    const chairGroup = new THREE.Group();
+    const seat = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.18, 1.1), woodMat);
+    seat.position.y = 0.65; chairGroup.add(seat);
+    const cushion = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.12, 0.98), new THREE.MeshStandardMaterial({ color: 0x9E2A2B, roughness: 0.8 }));
+    cushion.position.y = 0.78; chairGroup.add(cushion);
+    const backrest = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.55, 0.16), woodMat);
+    backrest.position.set(0, 1.45, -0.48); chairGroup.add(backrest);
+    const backTrim = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.35, 0.05), goldMat);
+    backTrim.position.set(0, 1.45, -0.39); chairGroup.add(backTrim);
+    [[-0.55, -0.45], [0.55, -0.45], [-0.55, 0.45], [0.55, 0.45]].forEach(([lx, lz]) => {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.05, 0.65, 10), woodMat);
+      leg.position.set(lx, 0.32, lz); chairGroup.add(leg);
+    });
+    [-0.6, 0.6].forEach(ax => {
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.1, 1.05), woodMat);
+      arm.position.set(ax, 1.08, 0); chairGroup.add(arm);
+    });
+    chairGroup.position.set(0, 0.38, -1.25);
+    scene.add(chairGroup);
+
+    // =========================================================================
+    // 5. SUMI 3D MODEL (Seated at Center in Traditional Kerala Kasavu Saree)
+    // =========================================================================
+    const sumiGroup = new THREE.Group();
+    const skinMat = new THREE.MeshStandardMaterial({ color: 0xD99B72, roughness: 0.55 });
+    const kasavuMat = new THREE.MeshStandardMaterial({ color: 0xFAF3E0, roughness: 0.7 });
+    const hairMat = new THREE.MeshStandardMaterial({ color: 0x1A1412, roughness: 0.8 });
+
+    const lowerSaree = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.56, 0.75, 16), kasavuMat);
+    lowerSaree.position.set(0, 0.88, 0.16);
+    sumiGroup.add(lowerSaree);
+
+    const kasavuBorder = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.57, 0.12, 16), goldMat);
+    kasavuBorder.position.set(0, 0.58, 0.16);
+    sumiGroup.add(kasavuBorder);
+
+    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.32, 0.68, 16), new THREE.MeshStandardMaterial({ color: 0x1F4D36, roughness: 0.65 }));
+    torso.position.set(0, 1.52, -0.02);
+    sumiGroup.add(torso);
+
+    const pallu = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.72, 0.08), kasavuMat);
+    pallu.position.set(-0.04, 1.52, 0.22);
+    pallu.rotation.z = 0.35;
+    sumiGroup.add(pallu);
+
+    const necklace = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.032, 8, 20), goldMat);
+    necklace.rotation.x = Math.PI / 2 + 0.3;
+    necklace.position.set(0, 1.82, 0.06);
+    sumiGroup.add(necklace);
+
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.23, 20, 20), skinMat);
+    head.position.set(0, 2.08, 0);
+    sumiGroup.add(head);
+
+    const hair = new THREE.Mesh(new THREE.SphereGeometry(0.245, 20, 20, 0, Math.PI * 2, 0, Math.PI * 0.62), hairMat);
+    hair.position.set(0, 2.11, -0.03);
+    sumiGroup.add(hair);
+
+    const hairBun = new THREE.Mesh(new THREE.SphereGeometry(0.14, 14, 14), hairMat);
+    hairBun.position.set(0, 2.02, -0.22);
+    sumiGroup.add(hairBun);
+
+    const mullapoo = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.04, 8, 16), jasmineMat);
+    mullapoo.position.set(0, 2.02, -0.2);
+    sumiGroup.add(mullapoo);
+
+    const bindi = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 8), new THREE.MeshBasicMaterial({ color: 0x9E2A2B }));
+    bindi.position.set(0, 2.13, 0.22);
+    sumiGroup.add(bindi);
+
+    const leftArm = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.055, 0.55, 10), skinMat);
+    leftArm.position.set(-0.34, 1.42, 0.18);
+    leftArm.rotation.x = Math.PI / 3;
+    leftArm.rotation.z = 0.25;
+    sumiGroup.add(leftArm);
+
+    const rightArm = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.055, 0.55, 10), skinMat);
+    rightArm.position.set(0.34, 1.42, 0.18);
+    rightArm.rotation.x = Math.PI / 3;
+    rightArm.rotation.z = -0.25;
+    sumiGroup.add(rightArm);
+
+    const sumiBanglesGroup = new THREE.Group();
+    sumiGroup.add(sumiBanglesGroup);
+
+    function add3DBangleToSumi(hexColor) {
+      const idx = sumiBanglesGroup.children.length;
+      if (idx >= 32) return;
+      const isLeft = idx % 2 === 0;
+      const stack = Math.min(Math.floor(idx / 2), 15);
+      const bangle = new THREE.Mesh(
+        new THREE.TorusGeometry(0.072, 0.014, 8, 16),
+        new THREE.MeshStandardMaterial({ color: hexColor, roughness: 0.2, metalness: 0.5 })
+      );
+      bangle.position.set(isLeft ? -0.39 : 0.39, 1.3 + stack * 0.018, 0.34 - stack * 0.012);
+      bangle.rotation.x = Math.PI / 2 - 0.5;
+      sumiBanglesGroup.add(bangle);
+    }
+
+    function createLabelSprite(text, bg = 'rgba(31,26,22,0.82)', border = '#C59638', textColor = '#FFFDF9') {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512; canvas.height = 128;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = bg;
+      ctx.strokeStyle = border;
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.roundRect(16, 20, 480, 88, 44);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = textColor;
+      ctx.font = 'bold 38px Plus Jakarta Sans, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, 256, 66);
+      const tex = new THREE.CanvasTexture(canvas);
+      const mat = new THREE.SpriteMaterial({ map: tex, transparent: true });
+      const sprite = new THREE.Sprite(mat);
+      sprite.scale.set(2.4, 0.6, 1);
+      return sprite;
+    }
+
+    const sumiLabel = createLabelSprite('✨ Sumi (Mother-to-be) ✨', 'rgba(158,42,43,0.9)', '#E8C97A');
+    sumiLabel.position.set(0, 2.75, 0);
+    sumiGroup.add(sumiLabel);
+
+    sumiGroup.position.set(0, 0.38, -1.2);
+    scene.add(sumiGroup);
+
+    // Seer / Kerala Snacks & Fruits Table on the right
+    const tableGroup = new THREE.Group();
+    const tableTop = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.12, 1.1), woodMat);
+    tableTop.position.y = 0.85; tableGroup.add(tableTop);
+    [[-0.95, -0.45], [0.95, -0.45], [-0.95, 0.45], [0.95, 0.45]].forEach(([tx, tz]) => {
+      const l = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.85, 8), woodMat);
+      l.position.set(tx, 0.42, tz); tableGroup.add(l);
+    });
+    [-0.65, 0, 0.65].forEach((ox, i) => {
+      const tray = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.24, 0.05, 16), goldMat);
+      tray.position.set(ox, 0.94, 0); tableGroup.add(tray);
+      const item = new THREE.Mesh(
+        new THREE.SphereGeometry(0.14, 12, 12),
+        new THREE.MeshStandardMaterial({ color: i === 0 ? 0xEAB308 : i === 1 ? 0xD97706 : 0x16A34A })
+      );
+      item.position.set(ox, 1.06, 0); tableGroup.add(item);
+    });
+    const tableLabel = createLabelSprite('🍯 Kerala Snacks & Seer', 'rgba(31,77,54,0.88)', '#E8C97A');
+    tableLabel.position.set(0, 1.75, 0);
+    tableLabel.scale.set(1.9, 0.48, 1);
+    tableGroup.add(tableLabel);
+    tableGroup.position.set(4.8, 0, -0.8);
+    tableGroup.rotation.y = -0.35;
+    scene.add(tableGroup);
+
+    // =========================================================================
+    // 6. 3D GUEST AVATAR BUILDER
+    // =========================================================================
+    const avatarMeshes = {};
+
+    function buildGuestAvatar(profile) {
+      const g = new THREE.Group();
+      const accent = new THREE.Color(profile.color || '#1F4D36');
+      const accentMat = new THREE.MeshStandardMaterial({ color: accent, roughness: 0.65 });
+      const ivoryMat = new THREE.MeshStandardMaterial({ color: 0xFAF3E0, roughness: 0.7 });
+
+      const isMunduOrSaree = profile.outfit === 'mundu' || profile.outfit === 'saree';
+      const lower = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.24, 0.32, 0.85, 14),
+        isMunduOrSaree ? ivoryMat : accentMat
+      );
+      lower.position.y = 0.48;
+      lower.castShadow = true;
+      g.add(lower);
+
+      const hem = new THREE.Mesh(new THREE.CylinderGeometry(0.31, 0.325, 0.09, 14), goldMat);
+      hem.position.y = 0.14;
+      g.add(hem);
+
+      const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.25, 0.62, 14), accentMat);
+      upper.position.y = 1.2;
+      upper.castShadow = true;
+      g.add(upper);
+
+      const gHead = new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 16), skinMat);
+      gHead.position.y = 1.72;
+      gHead.castShadow = true;
+      g.add(gHead);
+
+      const gHair = new THREE.Mesh(new THREE.SphereGeometry(0.215, 16, 16, 0, Math.PI * 2, 0, Math.PI * 0.58), hairMat);
+      gHair.position.set(0, 1.75, -0.02);
+      g.add(gHair);
+
+      const lArm = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.05, 0.5, 8), skinMat);
+      lArm.position.set(-0.29, 1.15, 0); lArm.name = 'lArm'; g.add(lArm);
+      const rArm = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.05, 0.5, 8), skinMat);
+      rArm.position.set(0.29, 1.15, 0); rArm.name = 'rArm'; g.add(rArm);
+
+      const label = createLabelSprite(profile.name || 'Guest');
+      label.position.y = 2.28;
+      label.scale.set(1.8, 0.45, 1);
+      g.add(label);
+
+      g.position.set(profile.x || 0, 0, profile.z || 6.5);
+      g.userData = {
+        targetX: profile.x || 0,
+        targetZ: profile.z || 6.5,
+        targetRotY: profile.rotY || Math.PI,
+        walkPhase: Math.random() * 6,
+        bubble: null,
+        bubbleTimer: 0
+      };
+      scene.add(g);
+      return g;
+    }
+
+    function showAvatarBubble(avatarId, text) {
+      const g = avatarMeshes[avatarId];
+      if (!g) return;
+      if (g.userData.bubble) g.remove(g.userData.bubble);
+      const bubble = createLabelSprite(text.slice(0, 28), '#FFFDF9', '#C59638', '#1F1A16');
+      bubble.position.y = 2.82;
+      bubble.scale.set(2.5, 0.62, 1);
+      g.add(bubble);
+      g.userData.bubble = bubble;
+      g.userData.bubbleTimer = 4.2;
+    }
+
+    function upsertRemoteAvatar(id, data) {
+      if (!avatarMeshes[id]) {
+        avatarMeshes[id] = buildGuestAvatar(data);
+      }
+      avatarMeshes[id].userData.targetX = data.x;
+      avatarMeshes[id].userData.targetZ = data.z;
+      avatarMeshes[id].userData.targetRotY = data.rotY || 0;
+    }
+
+    function removeRemoteAvatar(id) {
+      if (avatarMeshes[id]) {
+        scene.remove(avatarMeshes[id]);
+        delete avatarMeshes[id];
+      }
+    }
+
+    function updateGuestCount() {
+      document.getElementById('guest-count').textContent = Math.max(1, Object.keys(avatarMeshes).length);
+    }
+
+    function spawnFriendlyFamilyNPCs() {
+      const npcs = [
+        { id: 'npc_amma', name: 'Amma', outfit: 'saree', color: '#9E2A2B', x: -3.2, z: 3.5 },
+        { id: 'npc_achan', name: 'Achan', outfit: 'mundu', color: '#D97706', x: 3.4, z: 4.2 },
+        { id: 'npc_chechi', name: 'Meera Chechi', outfit: 'pavada', color: '#BE185D', x: -2.0, z: 5.8 }
+      ];
+      npcs.forEach(n => { avatarMeshes[n.id] = buildGuestAvatar(n); });
+      updateGuestCount();
+    }
+
+    // =========================================================================
+    // 7. 3D PARTICLE EFFECTS (Jasmine Petals, Offerings Flying to Sumi)
+    // =========================================================================
+    const floatingParticles = [];
+
+    function spawnPetalShower() {
+      for (let i = 0; i < 42; i++) {
+        const isTurmeric = i % 3 === 0;
+        const p = new THREE.Mesh(
+          new THREE.SphereGeometry(isTurmeric ? 0.04 : 0.075, 6, 6),
+          new THREE.MeshBasicMaterial({ color: isTurmeric ? 0xF59E0B : 0xFFFDF5 })
+        );
+        p.position.set((Math.random() - 0.5) * 4.5, 4.5 + Math.random() * 2.5, -1.2 + (Math.random() - 0.5) * 4.2);
+        scene.add(p);
+        floatingParticles.push({
+          mesh: p,
+          vx: (Math.random() - 0.5) * 0.6,
+          vy: -1.2 - Math.random() * 1.1,
+          vz: (Math.random() - 0.5) * 0.6,
+          life: 3.2
+        });
+      }
+    }
+
+    function spawnOfferingArc(fromId, emojiLabel) {
+      const sender = avatarMeshes[fromId];
+      const start = sender ? sender.position.clone() : new THREE.Vector3(0, 1.5, 5);
+      start.y = 1.6;
+      const sprite = createLabelSprite(emojiLabel, '#FFFDF9', '#C59638', '#1F1A16');
+      sprite.scale.set(1.8, 0.45, 1);
+      sprite.position.copy(start);
+      scene.add(sprite);
+      floatingParticles.push({
+        mesh: sprite,
+        isArc: true,
+        start,
+        end: new THREE.Vector3(0, 2.1, -1.1),
+        t: 0,
+        life: 1.5
+      });
+    }
+
+    function addFeedMessage(html) {
+      const feed = document.getElementById('activity-feed');
+      const div = document.createElement('div');
+      div.className = 'feed-item';
+      div.innerHTML = html;
+      feed.prepend(div);
+      while (feed.children.length > 4) feed.lastChild.remove();
+      setTimeout(() => { if (div.parentNode) div.remove(); }, 7500);
+    }
+
+    function renderBlessings() {
+      const list = document.getElementById('blessings-list');
+      list.innerHTML = state.blessings.map(b => `
+        <div class="blessing-card">
+          <strong>${escapeHtml(b.name)}</strong>
+          <div>${escapeHtml(b.text)}</div>
+        </div>
+      `).join('');
+    }
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+    }
+
+    function triggerVisualEvent(ev) {
+      if (ev.kind === 'bangle') {
+        if (!isOnlineFirebase) {
+          state.bangles++;
+          document.getElementById('bangle-count').textContent = state.bangles;
+        }
+        add3DBangleToSumi(ev.color || '#1F4D36');
+        spawnOfferingArc(ev.senderId, `💫 ${ev.label}`);
+        showAvatarBubble(ev.senderId, `Placed ${ev.label}!`);
+        addFeedMessage(`<strong>${escapeHtml(ev.senderName)}</strong> placed a <b>${escapeHtml(ev.label)}</b> on Sumi's wrist 💫`);
+        playChime('bangle');
+      } else if (ev.kind === 'offering') {
+        if (!isOnlineFirebase) {
+          state.offerings++;
+          document.getElementById('offering-count').textContent = state.offerings;
+        }
+        spawnOfferingArc(ev.senderId, ev.label);
+        showAvatarBubble(ev.senderId, `Offered ${ev.label}`);
+        addFeedMessage(`<strong>${escapeHtml(ev.senderName)}</strong> offered <b>${escapeHtml(ev.label)}</b> to Sumi 🍯`);
+        playChime('offering');
+      } else if (ev.kind === 'petals') {
+        spawnPetalShower();
+        showAvatarBubble(ev.senderId, '🌸 Showered Jasmine!');
+        addFeedMessage(`<strong>${escapeHtml(ev.senderName)}</strong> showered Jasmine petals &amp; Akshatham 🌸`);
+        playChime('ritual');
+      } else if (ev.kind === 'lamp') {
+        lampLights.forEach(l => l.intensity = 2.6);
+        setTimeout(() => lampLights.forEach(l => l.intensity = 1.1), 1600);
+        showAvatarBubble(ev.senderId, '🪔 Lit the Nilavilakku!');
+        addFeedMessage(`<strong>${escapeHtml(ev.senderName)}</strong> stoked the Nilavilakku lamps 🪔`);
+        playChime('ritual');
+      } else if (ev.kind === 'blessing') {
+        if (!isOnlineFirebase) {
+          state.blessings.unshift({ name: ev.senderName, text: ev.text });
+          renderBlessings();
+        }
+        showAvatarBubble(ev.senderId, ev.text);
+        addFeedMessage(`💌 <strong>${escapeHtml(ev.senderName)}</strong>: "${escapeHtml(ev.text)}"`);
+        playChime('ritual');
+      }
+    }
+
+    // =========================================================================
+    // 8. MOVEMENT CONTROLS (WASD, Arrows, Click-to-Walk, Mobile Joystick, Orbit)
+    // =========================================================================
+    const keys = {};
+    window.addEventListener('keydown', (e) => {
+      if (document.activeElement.tagName === 'INPUT') return;
+      keys[e.key.toLowerCase()] = true;
+    });
+    window.addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
+
+    let clickTarget = null;
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let isDragging = false, dragStartX = 0, camAngle = 0;
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      isDragging = true;
+      dragStartX = e.clientX;
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (!isDragging || !state.joined) return;
+      const dx = e.clientX - dragStartX;
+      if (Math.abs(dx) > 4) {
+        camAngle -= dx * 0.006;
+        dragStartX = e.clientX;
+      }
+    });
+    window.addEventListener('pointerup', (e) => {
+      if (isDragging && Math.abs(e.clientX - dragStartX) < 5 && state.joined && e.target === renderer.domElement) {
+        pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+        pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+        raycaster.setFromCamera(pointer, camera);
+        const hits = raycaster.intersectObject(floor);
+        if (hits.length) {
+          clickTarget = { x: hits[0].point.x, z: hits[0].point.z };
+        }
+      }
+      isDragging = false;
+    });
+
+    // Mobile Joystick
+    const joyZone = document.getElementById('joystick-zone');
+    const joyKnob = document.getElementById('joystick-knob');
+    let joyVec = { x: 0, y: 0 };
+    let joyActive = false;
+
+    function updateJoystick(clientX, clientY) {
+      const rect = joyZone.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      let dx = clientX - cx;
+      let dy = clientY - cy;
+      const maxR = rect.width / 2 - 18;
+      const dist = Math.hypot(dx, dy);
+      if (dist > maxR) { dx = (dx / dist) * maxR; dy = (dy / dist) * maxR; }
+      joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+      joyVec.x = dx / maxR;
+      joyVec.y = dy / maxR;
+      clickTarget = null;
+    }
+    joyZone.addEventListener('pointerdown', (e) => { joyActive = true; updateJoystick(e.clientX, e.clientY); });
+    window.addEventListener('pointermove', (e) => { if (joyActive) updateJoystick(e.clientX, e.clientY); });
+    window.addEventListener('pointerup', () => {
+      if (!joyActive) return;
+      joyActive = false; joyVec = { x: 0, y: 0 };
+      joyKnob.style.transform = 'translate(0, 0)';
+    });
+
+    // =========================================================================
+    // 9. UI INTERACTIONS (Join, Action Dock, Blessings)
+    // =========================================================================
+    document.querySelectorAll('.outfit-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.outfit-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.myProfile.outfit = btn.dataset.outfit;
+      });
+    });
+
+    document.querySelectorAll('.color-dot').forEach(dot => {
+      dot.addEventListener('click', () => {
+        document.querySelectorAll('.color-dot').forEach(d => d.classList.remove('active'));
+        dot.classList.add('active');
+        state.myProfile.color = dot.dataset.color;
+      });
+    });
+
+    document.getElementById('join-btn').addEventListener('click', () => {
+      const nameInput = document.getElementById('guest-name').value.trim();
+      state.myProfile.name = nameInput || 'Family Guest';
+      state.joined = true;
+      document.getElementById('join-overlay').style.display = 'none';
+      document.getElementById('hud-top').style.display = 'flex';
+      document.getElementById('action-dock').style.display = 'block';
+
+      avatarMeshes[localPlayerId] = buildGuestAvatar(state.myProfile);
+      updateGuestCount();
+      renderBlessings();
+      renderDockTab('bangles');
+      syncMyPosition(true);
+      addFeedMessage(`🎉 Welcome <strong>${escapeHtml(state.myProfile.name)}</strong>! Walk up to Sumi and celebrate!`);
+      playChime('ritual');
+    });
+
+    document.getElementById('toggle-drawer-btn').addEventListener('click', () => {
+      document.getElementById('drawer').classList.toggle('open');
+    });
+    document.getElementById('close-drawer-btn').addEventListener('click', () => {
+      document.getElementById('drawer').classList.remove('open');
+    });
+    document.getElementById('sound-btn').addEventListener('click', (e) => {
+      soundEnabled = !soundEnabled;
+      e.target.textContent = soundEnabled ? '🔊 Sound' : '🔇 Muted';
+    });
+
+    const DOCK_DATA = {
+      bangles: [
+        { label: 'Emerald Green Bangle', color: '#1F4D36', icon: '💚' },
+        { label: 'Kumkum Red Bangle', color: '#9E2A2B', icon: '❤️' },
+        { label: 'Turmeric Yellow Bangle', color: '#EAB308', icon: '💛' },
+        { label: 'Kasavu Gold Bangle', color: '#D4AF37', icon: '✨' }
+      ],
+      snacks: [
+        { label: 'Ada Pradhaman (Payasam)', icon: '🥣' },
+        { label: 'Unniyappam', icon: '🟤' },
+        { label: 'Pazham Pori', icon: '🍌' },
+        { label: 'Neyyappam', icon: '🍯' },
+        { label: 'Kerala Laddu', icon: '🟡' },
+        { label: 'Banana Chips (Upperi)', icon: '🥨' },
+        { label: 'Kozhikodan Halwa', icon: '🟥' }
+      ],
+      fruits: [
+        { label: 'Nendran Banana Bunch', icon: '🍌' },
+        { label: 'Tender Coconut (Karikku)', icon: '🥥' },
+        { label: 'Ripe Mango', icon: '🥭' },
+        { label: 'Pomegranate', icon: '🍎' },
+        { label: 'Thamboolam (Betel & Nut)', icon: '🌿' }
+      ],
+      rituals: [
+        { label: 'Shower Jasmine & Akshatham', kind: 'petals', icon: '🌸' },
+        { label: 'Light Nilavilakku Lamp', kind: 'lamp', icon: '🪔' }
+      ]
+    };
+
+    function renderDockTab(tab) {
+      const box = document.getElementById('dock-content');
+      box.innerHTML = '';
+      if (tab === 'bless') {
+        const row = document.createElement('div');
+        row.className = 'blessing-row';
+        row.innerHTML = `
+          <input id="bless-input" class="blessing-input" placeholder="Write a blessing for Sumi (English or മലയാളം)..." maxlength="80" />
+          <button id="send-bless-btn" class="send-btn">Send 💌</button>
+        `;
+        box.appendChild(row);
+        const send = () => {
+          const inp = document.getElementById('bless-input');
+          const txt = inp.value.trim();
+          if (!txt) return;
+          broadcastEvent({ kind: 'blessing', text: txt });
+          inp.value = '';
+        };
+        document.getElementById('send-bless-btn').addEventListener('click', send);
+        document.getElementById('bless-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') send(); });
+        return;
+      }
+
+      DOCK_DATA[tab].forEach(item => {
+        const btn = document.createElement('button');
+        btn.className = 'action-btn';
+        btn.textContent = `${item.icon} ${item.label}`;
+        btn.addEventListener('click', () => {
+          if (tab === 'bangles') {
+            broadcastEvent({ kind: 'bangle', label: item.label, color: item.color });
+          } else if (tab === 'snacks' || tab === 'fruits') {
+            broadcastEvent({ kind: 'offering', label: `${item.icon} ${item.label}` });
+          } else {
+            broadcastEvent({ kind: item.kind, label: item.label });
+          }
+        });
+        box.appendChild(btn);
+      });
+    }
+
+    document.querySelectorAll('.dock-tab').forEach(tabBtn => {
+      tabBtn.addEventListener('click', () => {
+        document.querySelectorAll('.dock-tab').forEach(b => b.classList.remove('active'));
+        tabBtn.classList.add('active');
+        renderDockTab(tabBtn.dataset.tab);
+      });
+    });
+
+    // =========================================================================
+    // 10. ANIMATION LOOP
+    // =========================================================================
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const elapsed = clock.getElapsedTime();
+
+      lampFlames.forEach((f, i) => {
+        f.scale.y = 0.9 + Math.sin(elapsed * 12 + i * 2) * 0.14;
+      });
+
+      sumiGroup.position.y = 0.38 + Math.sin(elapsed * 2.2) * 0.015;
+
+      if (state.joined && avatarMeshes[localPlayerId]) {
+        const myMesh = avatarMeshes[localPlayerId];
+        let mx = 0, mz = 0;
+        if (keys['w'] || keys['arrowup']) mz -= 1;
+        if (keys['s'] || keys['arrowdown']) mz += 1;
+        if (keys['a'] || keys['arrowleft']) mx -= 1;
+        if (keys['d'] || keys['arrowright']) mx += 1;
+        if (Math.abs(joyVec.x) > 0.1 || Math.abs(joyVec.y) > 0.1) {
+          mx = joyVec.x; mz = joyVec.y;
+        }
+
+        if (mx !== 0 || mz !== 0) {
+          clickTarget = null;
+          const len = Math.hypot(mx, mz);
+          mx /= len; mz /= len;
+          const sinA = Math.sin(camAngle), cosA = Math.cos(camAngle);
+          const wx = mx * cosA + mz * sinA;
+          const wz = -mx * sinA + mz * cosA;
+          const speed = 4.6;
+          let nx = myMesh.position.x + wx * speed * dt;
+          let nz = myMesh.position.z + wz * speed * dt;
+          const distCenter = Math.hypot(nx, nz);
+          if (distCenter > 15.5) { nx *= 15.5 / distCenter; nz *= 15.5 / distCenter; }
+          const distDais = Math.hypot(nx, nz + 1.2);
+          if (distDais < 3.85) {
+            const push = 3.85 / Math.max(distDais, 0.01);
+            nx = nx * push;
+            nz = -1.2 + (nz + 1.2) * push;
+          }
+          myMesh.position.x = nx;
+          myMesh.position.z = nz;
+          myMesh.rotation.y = Math.atan2(wx, wz);
+          myMesh.userData.walkPhase += dt * 10;
+          state.myProfile.x = nx; state.myProfile.z = nz; state.myProfile.rotY = myMesh.rotation.y;
+          syncMyPosition();
+        } else if (clickTarget) {
+          const dx = clickTarget.x - myMesh.position.x;
+          const dz = clickTarget.z - myMesh.position.z;
+          const dist = Math.hypot(dx, dz);
+          if (dist > 0.25) {
+            const step = Math.min(4.6 * dt, dist);
+            let nx = myMesh.position.x + (dx / dist) * step;
+            let nz = myMesh.position.z + (dz / dist) * step;
+            const distDais = Math.hypot(nx, nz + 1.2);
+            if (distDais < 3.85) { clickTarget = null; }
+            else {
+              myMesh.position.x = nx; myMesh.position.z = nz;
+              myMesh.rotation.y = Math.atan2(dx, dz);
+              myMesh.userData.walkPhase += dt * 10;
+              state.myProfile.x = nx; state.myProfile.z = nz; state.myProfile.rotY = myMesh.rotation.y;
+              syncMyPosition();
+            }
+          } else {
+            clickTarget = null;
+          }
+        }
+
+        const camDist = 8.2;
+        const desiredCamX = myMesh.position.x + Math.sin(camAngle) * camDist;
+        const desiredCamZ = myMesh.position.z + Math.cos(camAngle) * camDist;
+        camera.position.x += (desiredCamX - camera.position.x) * 0.08;
+        camera.position.z += (desiredCamZ - camera.position.z) * 0.08;
+        camera.position.y += (5.2 - camera.position.y) * 0.08;
+        camera.lookAt(myMesh.position.x * 0.65, 1.6, myMesh.position.z * 0.65 - 0.6);
+      } else {
+        camera.position.x = Math.sin(elapsed * 0.22) * 10;
+        camera.position.z = Math.cos(elapsed * 0.22) * 10 + 1;
+        camera.position.y = 5.4;
+        camera.lookAt(0, 1.7, -1.0);
+      }
+
+      Object.entries(avatarMeshes).forEach(([id, g]) => {
+        if (id !== localPlayerId) {
+          const dx = g.userData.targetX - g.position.x;
+          const dz = g.userData.targetZ - g.position.z;
+          if (Math.hypot(dx, dz) > 0.05) {
+            g.position.x += dx * 0.1;
+            g.position.z += dz * 0.1;
+            g.rotation.y = Math.atan2(dx, dz);
+            g.userData.walkPhase += dt * 9;
+          }
+        }
+        const lArm = g.getObjectByName('lArm');
+        const rArm = g.getObjectByName('rArm');
+        if (lArm && rArm) {
+          lArm.rotation.x = Math.sin(g.userData.walkPhase) * 0.35;
+          rArm.rotation.x = -Math.sin(g.userData.walkPhase) * 0.35;
+        }
+        if (g.userData.bubble && g.userData.bubbleTimer > 0) {
+          g.userData.bubbleTimer -= dt;
+          if (g.userData.bubbleTimer <= 0) {
+            g.remove(g.userData.bubble);
+            g.userData.bubble = null;
+          }
+        }
+      });
+
+      for (let i = floatingParticles.length - 1; i >= 0; i--) {
+        const p = floatingParticles[i];
+        p.life -= dt;
+        if (p.isArc) {
+          p.t = Math.min(1, p.t + dt * 0.85);
+          p.mesh.position.lerpVectors(p.start, p.end, p.t);
+          p.mesh.position.y += Math.sin(p.t * Math.PI) * 1.4;
+        } else {
+          p.mesh.position.x += p.vx * dt;
+          p.mesh.position.y += p.vy * dt;
+          p.mesh.position.z += p.vz * dt;
+        }
+        if (p.life <= 0) {
+          scene.remove(p.mesh);
+          floatingParticles.splice(i, 1);
+        }
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    initMultiplayer();
+    animate();
+  </script>
+</body>
+</html>
